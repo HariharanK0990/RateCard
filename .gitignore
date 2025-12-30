@@ -21,8 +21,9 @@ venv/
 env/
 ENV/
 .env
-.env.local
+.env.json
 .env.*.local
+env.local
 *.pyo
 *.pyd
 .mypy_cache/

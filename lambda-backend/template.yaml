@@ -33,7 +33,7 @@ Resources:
     Properties:
       LayerName: rate-card-common
       Description: Common database models and utilities
-      ContentUri: common/
+      ContentUri: layers/common/python
       CompatibleRuntimes:
         - python3.14
     Metadata:
