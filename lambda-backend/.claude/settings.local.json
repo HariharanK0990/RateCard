@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(xargs:*)",
+      "Bash(git -C /home/hariharan/Projects/RateCard log --oneline)",
+      "Bash(python3:*)"
+    ]
+  }
+}

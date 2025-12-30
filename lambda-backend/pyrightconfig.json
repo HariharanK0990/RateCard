@@ -1,0 +1,9 @@
+{
+  "include": ["common", "functions", "tests"],
+  "extraPaths": [
+    ".",
+    "/home/hariharan/.local/lib/python3.14/site-packages"
+  ],
+  "pythonVersion": "3.14",
+  "typeCheckingMode": "basic"
+}

@@ -1,0 +1,148 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Rate Card Management API
+
+Parameters:
+  DatabaseUrl:
+    Type: String
+    Description: PostgreSQL connection string
+    NoEcho: true
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.14
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        DATABASE_URL: !Ref DatabaseUrl
+    Layers:
+      - !Ref CommonLayer
+
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+      AllowHeaders: "'Content-Type,Authorization'"
+      AllowOrigin: "'*'"
+
+Resources:
+  # Common Layer with shared code
+  CommonLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: rate-card-common
+      Description: Common database models and utilities
+      ContentUri: common/
+      CompatibleRuntimes:
+        - python3.14
+    Metadata:
+      BuildMethod: python3.14
+
+  # Health Check
+  HealthCheckFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/health/
+      Handler: check.handler
+      Layers: []  # Health check doesn't need DB
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /health
+            Method: GET
+
+  # Rate Cards - Create
+  CreateRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: create.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards
+            Method: POST
+
+  # Rate Cards - List
+  ListRateCardsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: list.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards
+            Method: GET
+
+  # Rate Cards - Get by ID
+  GetRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: get.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}
+            Method: GET
+
+  # Rate Cards - Update
+  UpdateRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: update.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}
+            Method: PUT
+
+  # Rate Cards - Delete
+  DeleteRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: delete.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}
+            Method: DELETE
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/"
+
+  HealthCheckFunction:
+    Description: Health Check Lambda Function ARN
+    Value: !GetAtt HealthCheckFunction.Arn
+
+  CreateRateCardFunction:
+    Description: Create Rate Card Lambda Function ARN
+    Value: !GetAtt CreateRateCardFunction.Arn
+
+  ListRateCardsFunction:
+    Description: List Rate Cards Lambda Function ARN
+    Value: !GetAtt ListRateCardsFunction.Arn
+
+  GetRateCardFunction:
+    Description: Get Rate Card Lambda Function ARN
+    Value: !GetAtt GetRateCardFunction.Arn
+
+  UpdateRateCardFunction:
+    Description: Update Rate Card Lambda Function ARN
+    Value: !GetAtt UpdateRateCardFunction.Arn
+
+  DeleteRateCardFunction:
+    Description: Delete Rate Card Lambda Function ARN
+    Value: !GetAtt DeleteRateCardFunction.Arn
