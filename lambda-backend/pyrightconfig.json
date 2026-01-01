@@ -1,7 +1,8 @@
 {
-  "include": ["common", "functions", "tests"],
+  "include": ["functions", "layers", "tests"],
   "extraPaths": [
     ".",
+    "layers/common/python",
     "/home/hariharan/.local/lib/python3.14/site-packages"
   ],
   "pythonVersion": "3.14",

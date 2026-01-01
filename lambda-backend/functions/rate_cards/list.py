@@ -1,28 +1,36 @@
 import json
+from sqlalchemy.orm import joinedload
 from common.database import DatabaseSession
-from common.models.rate_card import RateCard, RateCardStatus
+from common.models.rate_card import RateCard, RateCardVersion, VersionStatus
 
 
 def handler(event, context):
-    """List all rate cards with optional filtering."""
+    """List all rate cards with optional filtering by latest version status."""
     try:
         query_params = event.get("queryStringParameters") or {}
 
         with DatabaseSession() as db:
-            query = db.query(RateCard)
+            query = db.query(RateCard).options(joinedload(RateCard.versions))
 
-            # Filter by status if provided
+            # Filter by status of latest version if provided
             status = query_params.get("status")
             if status:
                 try:
-                    status_enum = RateCardStatus(status)
-                    query = query.filter(RateCard.status == status_enum)
+                    status_enum = VersionStatus(status)
+                    # Subquery to get rate cards where latest version has the status
+                    subquery = (
+                        db.query(RateCardVersion.rate_card_id)
+                        .filter(RateCardVersion.status == status_enum)
+                        .distinct()
+                        .subquery()
+                    )
+                    query = query.filter(RateCard.id.in_(subquery))
                 except ValueError:
                     return {
                         "statusCode": 400,
                         "headers": {"Content-Type": "application/json"},
                         "body": json.dumps({
-                            "error": f"Invalid status. Must be one of: {[e.value for e in RateCardStatus]}"
+                            "error": f"Invalid status. Must be one of: {[e.value for e in VersionStatus]}"
                         })
                     }
 
@@ -37,7 +45,7 @@ def handler(event, context):
                 "statusCode": 200,
                 "headers": {"Content-Type": "application/json"},
                 "body": json.dumps({
-                    "items": [rc.to_dict() for rc in rate_cards],
+                    "items": [rc.to_dict(include_versions=True) for rc in rate_cards],
                     "total": total,
                     "limit": limit,
                     "offset": offset

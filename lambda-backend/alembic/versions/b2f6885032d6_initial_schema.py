@@ -1,8 +1,8 @@
 """initial schema
 
-Revision ID: e45e534ee24c
+Revision ID: b2f6885032d6
 Revises: 
-Create Date: 2025-12-30 22:44:51.315869
+Create Date: 2026-01-01 16:13:00.119718
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = 'e45e534ee24c'
+revision: str = 'b2f6885032d6'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -24,8 +24,6 @@ def upgrade() -> None:
     op.create_table('rate_cards',
     sa.Column('id', sa.UUID(), nullable=False),
     sa.Column('name', sa.String(length=255), nullable=False),
-    sa.Column('code_type', sa.Enum('HSN', 'SAC', name='codetype'), nullable=False),
-    sa.Column('code', sa.String(length=50), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
     sa.PrimaryKeyConstraint('id'),
@@ -47,6 +45,9 @@ def upgrade() -> None:
     sa.Column('version', sa.Integer(), nullable=False),
     sa.Column('status', sa.Enum('DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED', name='versionstatus'), nullable=False),
     sa.Column('is_active', sa.Boolean(), nullable=False),
+    sa.Column('draft_version', sa.Integer(), nullable=False),
+    sa.Column('code_type', sa.Enum('HSN', 'SAC', name='codetype'), nullable=False),
+    sa.Column('code', sa.String(length=50), nullable=False),
     sa.Column('pricing_model', sa.Enum('PER_ASSET', 'PER_SEAT', name='pricingmodel'), nullable=False),
     sa.Column('pricing_config', postgresql.JSONB(astext_type=sa.Text()), nullable=False),
     sa.Column('currency', sa.String(length=3), nullable=False),

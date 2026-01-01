@@ -92,8 +92,8 @@ Resources:
             Path: /rate-cards/{id}
             Method: GET
 
-  # Rate Cards - Update
-  UpdateRateCardFunction:
+  # Rate Cards - Update Draft
+  UpdateDraftFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: functions/rate_cards/
@@ -102,8 +102,21 @@ Resources:
         Api:
           Type: Api
           Properties:
-            Path: /rate-cards/{id}
+            Path: /rate-cards/{id}/draft
             Method: PUT
+
+  # Rate Cards - Create New Draft (from approved)
+  CreateDraftFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: create_draft.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}/draft
+            Method: POST
 
   # Rate Cards - Delete
   DeleteRateCardFunction:
@@ -117,6 +130,71 @@ Resources:
           Properties:
             Path: /rate-cards/{id}
             Method: DELETE
+
+  # Rate Cards - Submit for Approval
+  SubmitRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: submit.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}/submit
+            Method: POST
+
+  # Rate Cards - Approve
+  ApproveRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: approve.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}/approve
+            Method: POST
+
+  # Rate Cards - Reject
+  RejectRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: reject.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}/reject
+            Method: POST
+
+  # Rate Cards - Clone
+  CloneRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: clone.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}/clone
+            Method: POST
+
+  # Rate Cards - Version History / Audit
+  VersionsRateCardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/rate_cards/
+      Handler: versions.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /rate-cards/{id}/versions
+            Method: GET
 
 Outputs:
   ApiUrl:
@@ -139,10 +217,34 @@ Outputs:
     Description: Get Rate Card Lambda Function ARN
     Value: !GetAtt GetRateCardFunction.Arn
 
-  UpdateRateCardFunction:
-    Description: Update Rate Card Lambda Function ARN
-    Value: !GetAtt UpdateRateCardFunction.Arn
+  UpdateDraftFunction:
+    Description: Update Draft Lambda Function ARN
+    Value: !GetAtt UpdateDraftFunction.Arn
+
+  CreateDraftFunction:
+    Description: Create Draft (from approved) Lambda Function ARN
+    Value: !GetAtt CreateDraftFunction.Arn
 
   DeleteRateCardFunction:
     Description: Delete Rate Card Lambda Function ARN
     Value: !GetAtt DeleteRateCardFunction.Arn
+
+  SubmitRateCardFunction:
+    Description: Submit Rate Card for Approval Lambda Function ARN
+    Value: !GetAtt SubmitRateCardFunction.Arn
+
+  ApproveRateCardFunction:
+    Description: Approve Rate Card Lambda Function ARN
+    Value: !GetAtt ApproveRateCardFunction.Arn
+
+  RejectRateCardFunction:
+    Description: Reject Rate Card Lambda Function ARN
+    Value: !GetAtt RejectRateCardFunction.Arn
+
+  CloneRateCardFunction:
+    Description: Clone Rate Card Lambda Function ARN
+    Value: !GetAtt CloneRateCardFunction.Arn
+
+  VersionsRateCardFunction:
+    Description: Rate Card Version History Lambda Function ARN
+    Value: !GetAtt VersionsRateCardFunction.Arn

@@ -6,9 +6,8 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
-# Add project root and layers to path for imports
+# Add layers to path for imports
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, project_root)
 sys.path.insert(0, os.path.join(project_root, "layers", "common", "python"))
 
 # Import models

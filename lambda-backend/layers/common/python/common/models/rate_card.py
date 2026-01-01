@@ -25,13 +25,11 @@ class CodeType(enum.Enum):
 
 
 class RateCard(Base, TimestampMixin):
-    """Rate card catalog - holds identity, versions hold content."""
+    """Rate card catalog - holds identity only, versions hold all content."""
     __tablename__ = "rate_cards"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String(255), nullable=False, unique=True)
-    code_type = Column(SQLEnum(CodeType), nullable=False)
-    code = Column(String(50), nullable=False)
 
     # Relationships
     versions = relationship("RateCardVersion", back_populates="rate_card", order_by="RateCardVersion.version.desc()")
@@ -40,8 +38,6 @@ class RateCard(Base, TimestampMixin):
         data = {
             "id": str(self.id),
             "name": self.name,
-            "code_type": self.code_type.value,
-            "code": self.code,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None
         }
@@ -73,6 +69,11 @@ class RateCardVersion(Base, TimestampMixin):
 
     status = Column(SQLEnum(VersionStatus), nullable=False, default=VersionStatus.DRAFT)
     is_active = Column(Boolean, nullable=False, default=False)
+    draft_version = Column(Integer, nullable=False, default=1)  # For optimistic concurrency control
+
+    # Content fields (moved from RateCard for versioning)
+    code_type = Column(SQLEnum(CodeType), nullable=False)
+    code = Column(String(50), nullable=False)
 
     pricing_model = Column(SQLEnum(PricingModel), nullable=False)
     pricing_config = Column(JSONB, nullable=False, default=dict)
@@ -103,6 +104,9 @@ class RateCardVersion(Base, TimestampMixin):
             "version": self.version,
             "status": self.status.value,
             "is_active": self.is_active,
+            "draft_version": self.draft_version,
+            "code_type": self.code_type.value,
+            "code": self.code,
             "pricing_model": self.pricing_model.value,
             "pricing_config": self.pricing_config,
             "currency": self.currency,
