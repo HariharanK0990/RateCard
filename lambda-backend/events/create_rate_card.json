@@ -5,5 +5,5 @@
     "Content-Type": "application/json",
     "X-User-Id": "550e8400-e29b-41d4-a716-446655440000"
   },
-  "body": "{\"name\": \"Standard IT Services\", \"code_type\": \"sac\", \"code\": \"998311\", \"pricing_model\": \"per_asset\", \"currency\": \"USD\", \"description\": \"Standard pricing for IT services\", \"pricing_config\": {\"type\": \"flat\", \"rate\": 100}}"
+  "body": "{\"name\": \"Standard IT Services\", \"code_type\": \"sac\", \"code\": \"998311\", \"pricing_model\": \"per_asset\", \"currency\": \"USD\", \"description\": \"Standard pricing for IT services\", \"pricing_config\": {\"pricing_type\": \"flat\", \"flat_rate\": \"100.00\"}}"
 }

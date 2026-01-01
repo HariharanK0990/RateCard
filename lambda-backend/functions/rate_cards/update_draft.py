@@ -2,7 +2,7 @@ import json
 from typing import Literal, Optional, Union
 from pydantic import BaseModel, ValidationError, model_validator
 from common.database import DatabaseSession
-from common.models.rate_card import RateCard, RateCardVersion, VersionStatus, PricingModel, CodeType
+from common.models.rate_card import RateCardVersion, VersionStatus, PricingModel, CodeType
 from common.models.user import User
 from common.schemas.pricing import PerAssetPricing, PerSeatPricing
 
@@ -48,13 +48,13 @@ def handler(event, context):
             }
 
         path_params = event.get("pathParameters") or {}
-        rate_card_id = path_params.get("id")
+        version_id = path_params.get("version_id")
 
-        if not rate_card_id:
+        if not version_id:
             return {
                 "statusCode": 400,
                 "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "Missing rate card ID"})
+                "body": json.dumps({"error": "Missing version_id"})
             }
 
         body = json.loads(event.get("body") or "{}")
@@ -86,56 +86,48 @@ def handler(event, context):
                     "body": json.dumps({"error": "Only CRM role can edit rate cards"})
                 }
 
-            # Get rate card with versions
-            rate_card = db.query(RateCard).filter(RateCard.id == rate_card_id).first()
-            if not rate_card:
+            # Get version directly
+            version = db.query(RateCardVersion).filter(RateCardVersion.id == version_id).first()
+            if not version:
                 return {
                     "statusCode": 404,
                     "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Rate card not found"})
-                }
-
-            latest_version = rate_card.latest_version
-            if not latest_version:
-                return {
-                    "statusCode": 400,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Rate card has no versions"})
+                    "body": json.dumps({"error": "Version not found"})
                 }
 
             # Only DRAFT or REJECTED versions can be edited via this endpoint
-            if latest_version.status not in (VersionStatus.DRAFT, VersionStatus.REJECTED):
+            if version.status not in (VersionStatus.DRAFT, VersionStatus.REJECTED):
                 return {
                     "statusCode": 409,
                     "headers": {"Content-Type": "application/json"},
                     "body": json.dumps({
-                        "error": f"Cannot update: version status is '{latest_version.status.value}'",
-                        "current_status": latest_version.status.value
+                        "error": f"Cannot update: version status is '{version.status.value}'",
+                        "current_status": version.status.value
                     })
                 }
 
             # Optimistic concurrency check
-            if latest_version.draft_version != request.draft_version:
+            if version.draft_version != request.draft_version:
                 return {
                     "statusCode": 409,
                     "headers": {"Content-Type": "application/json"},
                     "body": json.dumps({
                         "error": "Draft has been modified by another user",
-                        "current_draft_version": latest_version.draft_version,
-                        "current_status": latest_version.status.value
+                        "current_draft_version": version.draft_version,
+                        "current_status": version.status.value
                     })
                 }
 
             # Edit existing version in place
             if request.code_type:
-                latest_version.code_type = CodeType(request.code_type)
+                version.code_type = CodeType(request.code_type)
             if request.code:
-                latest_version.code = request.code
+                version.code = request.code
             if request.pricing_model:
-                latest_version.pricing_model = PricingModel(request.pricing_model)
+                version.pricing_model = PricingModel(request.pricing_model)
             if request.pricing_config:
                 # Validate pricing_config matches current or new pricing_model
-                current_model = request.pricing_model or latest_version.pricing_model.value
+                current_model = request.pricing_model or version.pricing_model.value
                 if current_model == "per_asset" and not isinstance(request.pricing_config, PerAssetPricing):
                     return {
                         "statusCode": 400,
@@ -148,31 +140,27 @@ def handler(event, context):
                         "headers": {"Content-Type": "application/json"},
                         "body": json.dumps({"error": "pricing_config must match pricing_model"})
                     }
-                latest_version.pricing_config = request.pricing_config.model_dump(mode="json")
+                version.pricing_config = request.pricing_config.model_dump(mode="json")
             if request.currency:
-                latest_version.currency = request.currency
+                version.currency = request.currency
             if request.description is not None:
-                latest_version.description = request.description
+                version.description = request.description
 
-            latest_version.modified_by_id = user_id
-            latest_version.draft_version += 1  # Bump draft version
+            version.modified_by_id = user_id
+            version.draft_version += 1  # Bump draft version
 
             # Reset rejection status to draft
-            if latest_version.status == VersionStatus.REJECTED:
-                latest_version.status = VersionStatus.DRAFT
-                latest_version.rejection_reason = None
-
-            response_data = {}
+            if version.status == VersionStatus.REJECTED:
+                version.status = VersionStatus.DRAFT
+                version.rejection_reason = None
 
             db.commit()
-            db.refresh(rate_card)
-
-            response_data["rate_card"] = rate_card.to_dict(include_versions=True)
+            db.refresh(version)
 
             return {
                 "statusCode": 200,
                 "headers": {"Content-Type": "application/json"},
-                "body": json.dumps(response_data)
+                "body": json.dumps({"version": version.to_dict()})
             }
 
     except json.JSONDecodeError:

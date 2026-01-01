@@ -19,7 +19,7 @@ def handler(event, context):
             }
 
         path_params = event.get("pathParameters") or {}
-        rate_card_id = path_params.get("id")
+        rate_card_id = path_params.get("rate_card_id")
 
         if not rate_card_id:
             return {
@@ -76,6 +76,8 @@ def handler(event, context):
                     "version": v.version,
                     "status": v.status.value,
                     "is_active": v.is_active,
+                    "code_type": v.code_type.value,
+                    "code": v.code,
                     "pricing_model": v.pricing_model.value,
                     "pricing_config": v.pricing_config,
                     "currency": v.currency,
@@ -115,9 +117,7 @@ def handler(event, context):
                 "body": json.dumps({
                     "rate_card": {
                         "id": str(rate_card.id),
-                        "name": rate_card.name,
-                        "code_type": rate_card.code_type.value,
-                        "code": rate_card.code
+                        "name": rate_card.name
                     },
                     "versions": version_history,
                     "total_versions": len(version_history)

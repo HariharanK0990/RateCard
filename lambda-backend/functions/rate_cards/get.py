@@ -7,7 +7,7 @@ def handler(event, context):
     """Get a rate card by ID."""
     try:
         path_params = event.get("pathParameters") or {}
-        rate_card_id = path_params.get("id")
+        rate_card_id = path_params.get("rate_card_id")
 
         if not rate_card_id:
             return {
