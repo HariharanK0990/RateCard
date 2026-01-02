@@ -59,22 +59,32 @@ function CloneRateCardPage() {
     );
   }
 
-  const handleSubmit = async (values: RateCardFormValues, approverId?: string) => {
-    try {
-      await createMutation.mutateAsync({
-        name: values.name,
-        code_type: values.code_type,
-        code: values.code,
-        currency: values.currency,
-        pricing_model: values.pricing_model,
-        pricing_config: values.pricing_config,
-        description: values.description,
-        submitted_to: approverId,
-      });
-      navigate({ to: "/dashboard" });
-    } catch (err) {
-      console.error("Failed to clone rate card:", err);
-    }
+  const handleSaveDraft = async (values: RateCardFormValues) => {
+    const result = await createMutation.mutateAsync({
+      name: values.name,
+      code_type: values.code_type,
+      code: values.code,
+      currency: values.currency,
+      pricing_model: values.pricing_model,
+      pricing_config: values.pricing_config,
+      description: values.description,
+    });
+    // Navigate to edit page of newly created rate card
+    navigate({ to: "/dashboard/rate-cards/$id/edit", params: { id: result.id } });
+  };
+
+  const handleSendForApproval = async (values: RateCardFormValues, approverId: string) => {
+    await createMutation.mutateAsync({
+      name: values.name,
+      code_type: values.code_type,
+      code: values.code,
+      currency: values.currency,
+      pricing_model: values.pricing_model,
+      pricing_config: values.pricing_config,
+      description: values.description,
+      submitted_to: approverId,
+    });
+    navigate({ to: "/dashboard" });
   };
 
   return (
@@ -103,7 +113,8 @@ function CloneRateCardPage() {
             pricing_model: latestVersion.pricing_model,
             pricing_config: latestVersion.pricing_config,
           }}
-          onSubmit={handleSubmit}
+          onSaveDraft={handleSaveDraft}
+          onSendForApproval={handleSendForApproval}
           isLoading={createMutation.isPending}
         />
       </div>

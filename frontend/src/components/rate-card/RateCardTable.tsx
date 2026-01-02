@@ -124,11 +124,15 @@ export function RateCardTable() {
 
 function RateCardRow({ rateCard, canEdit }: { rateCard: RateCard; canEdit: boolean }) {
   const latestVersion = getLatestVersion(rateCard.versions);
+  const activeVersion = getActiveVersion(rateCard.versions);
   const hasDraft = hasPendingDraft(rateCard.versions);
 
   if (!latestVersion) {
     return null;
   }
+
+  // Show active version info if exists, otherwise show latest
+  const displayVersion = activeVersion || latestVersion;
 
   const isEditable =
     latestVersion.status === "draft" || latestVersion.status === "rejected";
@@ -144,24 +148,24 @@ function RateCardRow({ rateCard, canEdit }: { rateCard: RateCard; canEdit: boole
           {rateCard.name}
         </Link>
       </TableCell>
-      <TableCell>{latestVersion.currency}</TableCell>
+      <TableCell>{displayVersion.currency}</TableCell>
       <TableCell>
         <span className="uppercase text-xs text-gray-500 mr-1">
-          {latestVersion.code_type}
+          {displayVersion.code_type}
         </span>
-        {latestVersion.code}
+        {displayVersion.code}
       </TableCell>
       <TableCell className="capitalize">
-        {latestVersion.pricing_model.replace("_", " ")}
+        {displayVersion.pricing_model.replace("_", " ")}
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-2">
-          <Badge variant={STATUS_VARIANTS[latestVersion.status]}>
-            {STATUS_LABELS[latestVersion.status]}
+          <Badge variant={STATUS_VARIANTS[displayVersion.status]}>
+            {STATUS_LABELS[displayVersion.status]}
           </Badge>
           {hasDraft && (
-            <Badge variant="outline" className="text-xs">
-              Draft pending
+            <Badge variant="secondary" className="text-xs">
+              v{latestVersion.version} {STATUS_LABELS[latestVersion.status].toLowerCase()}
             </Badge>
           )}
         </div>

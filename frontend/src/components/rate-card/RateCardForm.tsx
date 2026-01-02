@@ -34,7 +34,7 @@ import { PerAssetForm } from "./PerAssetForm";
 import { PerSeatForm } from "./PerSeatForm";
 import { useApprovers } from "@/hooks/useRateCards";
 import { CURRENCIES } from "@/types";
-import { Save, Send } from "lucide-react";
+import { Save, Send, RotateCcw } from "lucide-react";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -50,7 +50,8 @@ export type RateCardFormValues = z.infer<typeof formSchema>;
 
 interface RateCardFormProps {
   defaultValues?: Partial<RateCardFormValues>;
-  onSubmit: (values: RateCardFormValues, approverId?: string) => void;
+  onSaveDraft: (values: RateCardFormValues) => Promise<void>;
+  onSendForApproval: (values: RateCardFormValues, approverId: string) => Promise<void>;
   isLoading?: boolean;
   mode: "create" | "edit" | "clone";
 }
@@ -68,55 +69,62 @@ const DEFAULT_PER_SEAT = {
 
 export function RateCardForm({
   defaultValues,
-  onSubmit,
+  onSaveDraft,
+  onSendForApproval,
   isLoading,
   mode,
 }: RateCardFormProps) {
   const [showApproverDialog, setShowApproverDialog] = useState(false);
   const [selectedApprover, setSelectedApprover] = useState<string>("");
-  const [pendingValues, setPendingValues] = useState<RateCardFormValues | null>(null);
 
   const { data: approvers, isLoading: approversLoading } = useApprovers();
 
+  const initialValues = {
+    name: defaultValues?.name || "",
+    code_type: defaultValues?.code_type || "hsn",
+    code: defaultValues?.code || "",
+    currency: defaultValues?.currency || "USD",
+    description: defaultValues?.description || "",
+    pricing_model: defaultValues?.pricing_model || "per_asset",
+    pricing_config: defaultValues?.pricing_config || DEFAULT_PER_ASSET,
+  };
+
   const form = useForm<RateCardFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: defaultValues?.name || "",
-      code_type: defaultValues?.code_type || "hsn",
-      code: defaultValues?.code || "",
-      currency: defaultValues?.currency || "USD",
-      description: defaultValues?.description || "",
-      pricing_model: defaultValues?.pricing_model || "per_asset",
-      pricing_config: defaultValues?.pricing_config || DEFAULT_PER_ASSET,
-    },
+    defaultValues: initialValues,
   });
 
   const pricingModel = form.watch("pricing_model");
+  const isDirty = form.formState.isDirty;
 
   const handlePricingModelChange = (value: "per_asset" | "per_seat") => {
-    form.setValue("pricing_model", value);
+    form.setValue("pricing_model", value, { shouldDirty: true });
     form.setValue(
       "pricing_config",
-      value === "per_asset" ? DEFAULT_PER_ASSET : DEFAULT_PER_SEAT
+      value === "per_asset" ? DEFAULT_PER_ASSET : DEFAULT_PER_SEAT,
+      { shouldDirty: true }
     );
   };
 
-  const handleSubmitDraft = form.handleSubmit((values) => {
-    onSubmit(values, undefined);
+  const handleSubmitDraft = form.handleSubmit(async (values) => {
+    await onSaveDraft(values);
+    form.reset(values); // Reset form state with new values (clears dirty)
   });
 
-  const handleOpenApproverDialog = form.handleSubmit((values) => {
-    setPendingValues(values);
+  const handleOpenApproverDialog = () => {
     setShowApproverDialog(true);
-  });
+  };
 
-  const handleConfirmApproval = () => {
-    if (pendingValues && selectedApprover) {
-      onSubmit(pendingValues, selectedApprover);
+  const handleConfirmApproval = form.handleSubmit(async (values) => {
+    if (selectedApprover) {
+      await onSendForApproval(values, selectedApprover);
       setShowApproverDialog(false);
       setSelectedApprover("");
-      setPendingValues(null);
     }
+  });
+
+  const handleReset = () => {
+    form.reset(initialValues);
   };
 
   return (
@@ -271,11 +279,22 @@ export function RateCardForm({
         </Card>
 
         <div className="flex justify-end gap-4">
+          {isDirty && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleReset}
+              disabled={isLoading}
+            >
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Reset
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
             onClick={handleSubmitDraft}
-            disabled={isLoading}
+            disabled={isLoading || !isDirty}
           >
             <Save className="h-4 w-4 mr-2" />
             Save as Draft
@@ -283,7 +302,7 @@ export function RateCardForm({
           <Button
             type="button"
             onClick={handleOpenApproverDialog}
-            disabled={isLoading}
+            disabled={isLoading || isDirty}
           >
             <Send className="h-4 w-4 mr-2" />
             Send for Approval

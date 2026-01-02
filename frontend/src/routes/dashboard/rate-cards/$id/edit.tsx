@@ -65,30 +65,39 @@ function EditRateCardPage() {
     );
   }
 
-  const handleSubmit = async (values: RateCardFormValues, approverId?: string) => {
-    try {
-      await updateMutation.mutateAsync({
-        draft_version: latestVersion.draft_version,
-        code_type: values.code_type,
-        code: values.code,
-        currency: values.currency,
-        pricing_model: values.pricing_model,
-        pricing_config: values.pricing_config,
-        description: values.description,
-      });
+  const handleSaveDraft = async (values: RateCardFormValues) => {
+    await updateMutation.mutateAsync({
+      draft_version: latestVersion.draft_version,
+      code_type: values.code_type,
+      code: values.code,
+      currency: values.currency,
+      pricing_model: values.pricing_model,
+      pricing_config: values.pricing_config,
+      description: values.description,
+    });
+    // Stay on page - form will reset after save
+  };
 
-      if (approverId) {
-        await changeStatusMutation.mutateAsync({
-          draft_version: latestVersion.draft_version + 1,
-          status: "pending_approval",
-          submitted_to: approverId,
-        });
-      }
+  const handleSendForApproval = async (values: RateCardFormValues, approverId: string) => {
+    // First save any pending changes
+    await updateMutation.mutateAsync({
+      draft_version: latestVersion.draft_version,
+      code_type: values.code_type,
+      code: values.code,
+      currency: values.currency,
+      pricing_model: values.pricing_model,
+      pricing_config: values.pricing_config,
+      description: values.description,
+    });
 
-      navigate({ to: "/dashboard" });
-    } catch (err) {
-      console.error("Failed to update rate card:", err);
-    }
+    // Then submit for approval
+    await changeStatusMutation.mutateAsync({
+      draft_version: latestVersion.draft_version + 1,
+      status: "pending_approval",
+      submitted_to: approverId,
+    });
+
+    navigate({ to: "/dashboard" });
   };
 
   return (
@@ -117,7 +126,8 @@ function EditRateCardPage() {
             pricing_model: latestVersion.pricing_model,
             pricing_config: latestVersion.pricing_config,
           }}
-          onSubmit={handleSubmit}
+          onSaveDraft={handleSaveDraft}
+          onSendForApproval={handleSendForApproval}
           isLoading={updateMutation.isPending || changeStatusMutation.isPending}
         />
       </div>
