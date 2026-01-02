@@ -23,7 +23,7 @@ Globals:
   Api:
     Cors:
       AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
-      AllowHeaders: "'Content-Type,Authorization'"
+      AllowHeaders: "'Content-Type,Authorization,X-User-Id'"
       AllowOrigin: "'*'"
 
 Resources:
@@ -38,6 +38,34 @@ Resources:
         - python3.14
     Metadata:
       BuildMethod: python3.14
+
+  # ========== Auth endpoints ==========
+
+  # Login (get user by email)
+  LoginFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/auth/
+      Handler: login.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /auth/login
+            Method: POST
+
+  # List users (with optional role filter)
+  UsersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/auth/
+      Handler: users.handler
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /users
+            Method: GET
 
   # Health Check
   HealthCheckFunction:

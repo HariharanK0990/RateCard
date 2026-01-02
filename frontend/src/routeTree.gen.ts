@@ -9,27 +9,206 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DashboardRateCardsNewRouteImport } from './routes/dashboard/rate-cards/new'
+import { Route as DashboardRateCardsIdIndexRouteImport } from './routes/dashboard/rate-cards/$id/index'
+import { Route as DashboardRateCardsCloneIdRouteImport } from './routes/dashboard/rate-cards/clone.$id'
+import { Route as DashboardRateCardsIdHistoryRouteImport } from './routes/dashboard/rate-cards/$id/history'
+import { Route as DashboardRateCardsIdEditRouteImport } from './routes/dashboard/rate-cards/$id/edit'
 
-export interface FileRoutesByFullPath {}
-export interface FileRoutesByTo {}
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/dashboard/',
+  path: '/dashboard/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRateCardsNewRoute = DashboardRateCardsNewRouteImport.update({
+  id: '/dashboard/rate-cards/new',
+  path: '/dashboard/rate-cards/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRateCardsIdIndexRoute =
+  DashboardRateCardsIdIndexRouteImport.update({
+    id: '/dashboard/rate-cards/$id/',
+    path: '/dashboard/rate-cards/$id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DashboardRateCardsCloneIdRoute =
+  DashboardRateCardsCloneIdRouteImport.update({
+    id: '/dashboard/rate-cards/clone/$id',
+    path: '/dashboard/rate-cards/clone/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DashboardRateCardsIdHistoryRoute =
+  DashboardRateCardsIdHistoryRouteImport.update({
+    id: '/dashboard/rate-cards/$id/history',
+    path: '/dashboard/rate-cards/$id/history',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DashboardRateCardsIdEditRoute =
+  DashboardRateCardsIdEditRouteImport.update({
+    id: '/dashboard/rate-cards/$id/edit',
+    path: '/dashboard/rate-cards/$id/edit',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/rate-cards/new': typeof DashboardRateCardsNewRoute
+  '/dashboard/rate-cards/$id/edit': typeof DashboardRateCardsIdEditRoute
+  '/dashboard/rate-cards/$id/history': typeof DashboardRateCardsIdHistoryRoute
+  '/dashboard/rate-cards/clone/$id': typeof DashboardRateCardsCloneIdRoute
+  '/dashboard/rate-cards/$id': typeof DashboardRateCardsIdIndexRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/rate-cards/new': typeof DashboardRateCardsNewRoute
+  '/dashboard/rate-cards/$id/edit': typeof DashboardRateCardsIdEditRoute
+  '/dashboard/rate-cards/$id/history': typeof DashboardRateCardsIdHistoryRoute
+  '/dashboard/rate-cards/clone/$id': typeof DashboardRateCardsCloneIdRoute
+  '/dashboard/rate-cards/$id': typeof DashboardRateCardsIdIndexRoute
+}
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/rate-cards/new': typeof DashboardRateCardsNewRoute
+  '/dashboard/rate-cards/$id/edit': typeof DashboardRateCardsIdEditRoute
+  '/dashboard/rate-cards/$id/history': typeof DashboardRateCardsIdHistoryRoute
+  '/dashboard/rate-cards/clone/$id': typeof DashboardRateCardsCloneIdRoute
+  '/dashboard/rate-cards/$id/': typeof DashboardRateCardsIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: never
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/dashboard'
+    | '/dashboard/rate-cards/new'
+    | '/dashboard/rate-cards/$id/edit'
+    | '/dashboard/rate-cards/$id/history'
+    | '/dashboard/rate-cards/clone/$id'
+    | '/dashboard/rate-cards/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: never
-  id: '__root__'
+  to:
+    | '/'
+    | '/login'
+    | '/dashboard'
+    | '/dashboard/rate-cards/new'
+    | '/dashboard/rate-cards/$id/edit'
+    | '/dashboard/rate-cards/$id/history'
+    | '/dashboard/rate-cards/clone/$id'
+    | '/dashboard/rate-cards/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/login'
+    | '/dashboard/'
+    | '/dashboard/rate-cards/new'
+    | '/dashboard/rate-cards/$id/edit'
+    | '/dashboard/rate-cards/$id/history'
+    | '/dashboard/rate-cards/clone/$id'
+    | '/dashboard/rate-cards/$id/'
   fileRoutesById: FileRoutesById
 }
-export interface RootRouteChildren {}
-
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  LoginRoute: typeof LoginRoute
+  DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardRateCardsNewRoute: typeof DashboardRateCardsNewRoute
+  DashboardRateCardsIdEditRoute: typeof DashboardRateCardsIdEditRoute
+  DashboardRateCardsIdHistoryRoute: typeof DashboardRateCardsIdHistoryRoute
+  DashboardRateCardsCloneIdRoute: typeof DashboardRateCardsCloneIdRoute
+  DashboardRateCardsIdIndexRoute: typeof DashboardRateCardsIdIndexRoute
 }
 
-const rootRouteChildren: RootRouteChildren = {}
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/rate-cards/new': {
+      id: '/dashboard/rate-cards/new'
+      path: '/dashboard/rate-cards/new'
+      fullPath: '/dashboard/rate-cards/new'
+      preLoaderRoute: typeof DashboardRateCardsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/rate-cards/$id/': {
+      id: '/dashboard/rate-cards/$id/'
+      path: '/dashboard/rate-cards/$id'
+      fullPath: '/dashboard/rate-cards/$id'
+      preLoaderRoute: typeof DashboardRateCardsIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/rate-cards/clone/$id': {
+      id: '/dashboard/rate-cards/clone/$id'
+      path: '/dashboard/rate-cards/clone/$id'
+      fullPath: '/dashboard/rate-cards/clone/$id'
+      preLoaderRoute: typeof DashboardRateCardsCloneIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/rate-cards/$id/history': {
+      id: '/dashboard/rate-cards/$id/history'
+      path: '/dashboard/rate-cards/$id/history'
+      fullPath: '/dashboard/rate-cards/$id/history'
+      preLoaderRoute: typeof DashboardRateCardsIdHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/rate-cards/$id/edit': {
+      id: '/dashboard/rate-cards/$id/edit'
+      path: '/dashboard/rate-cards/$id/edit'
+      fullPath: '/dashboard/rate-cards/$id/edit'
+      preLoaderRoute: typeof DashboardRateCardsIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
+}
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  LoginRoute: LoginRoute,
+  DashboardIndexRoute: DashboardIndexRoute,
+  DashboardRateCardsNewRoute: DashboardRateCardsNewRoute,
+  DashboardRateCardsIdEditRoute: DashboardRateCardsIdEditRoute,
+  DashboardRateCardsIdHistoryRoute: DashboardRateCardsIdHistoryRoute,
+  DashboardRateCardsCloneIdRoute: DashboardRateCardsCloneIdRoute,
+  DashboardRateCardsIdIndexRoute: DashboardRateCardsIdIndexRoute,
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
