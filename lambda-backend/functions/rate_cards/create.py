@@ -51,7 +51,7 @@ def handler(event, context):
             return {
                 "statusCode": 400,
                 "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": e.errors()})
+                "body": json.dumps({"error": e.errors(include_url=False, include_context=False)})
             }
 
         with DatabaseSession() as db:
