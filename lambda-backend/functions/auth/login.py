@@ -1,6 +1,7 @@
 import json
 from common.database import DatabaseSession
 from common.models.user import User
+from common.response import success, error
 
 
 def handler(event, context):
@@ -10,31 +11,15 @@ def handler(event, context):
         email = body.get("email")
 
         if not email:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "Email is required"})
-            }
+            return error(400, "Email is required")
 
         with DatabaseSession() as db:
             user = db.query(User).filter(User.email == email).first()
 
             if not user:
-                return {
-                    "statusCode": 404,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "User not found"})
-                }
+                return error(404, "User not found")
 
-            return {
-                "statusCode": 200,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps(user.to_dict())
-            }
+            return success(user.to_dict())
 
     except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)})
-        }
+        return error(500, str(e))

@@ -5,6 +5,7 @@ from common.database import DatabaseSession
 from common.models.rate_card import RateCard, RateCardVersion, VersionStatus, PricingModel, CodeType
 from common.models.user import User
 from common.schemas.pricing import PerAssetPricing, PerSeatPricing
+from common.response import success, created, error, response
 
 
 class CreateDraftRequest(BaseModel):
@@ -41,21 +42,13 @@ def handler(event, context):
         user_id = headers.get("X-User-Id") or headers.get("x-user-id")
 
         if not user_id:
-            return {
-                "statusCode": 401,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "Missing X-User-Id header"})
-            }
+            return error(401, "Missing X-User-Id header")
 
         path_params = event.get("pathParameters") or {}
         rate_card_id = path_params.get("rate_card_id")
 
         if not rate_card_id:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "Missing rate card ID"})
-            }
+            return error(400, "Missing rate card ID")
 
         body = json.loads(event.get("body") or "{}")
 
@@ -63,56 +56,32 @@ def handler(event, context):
         try:
             request = CreateDraftRequest.model_validate(body)
         except ValidationError as e:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": e.errors()})
-            }
+            return response(400, {"error": e.errors()})
 
         with DatabaseSession() as db:
             # Verify user exists and can edit
             user = db.query(User).filter(User.id == user_id).first()
             if not user:
-                return {
-                    "statusCode": 401,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "User not found"})
-                }
+                return error(401, "User not found")
 
             if not user.can_edit():
-                return {
-                    "statusCode": 403,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Only CRM role can create drafts"})
-                }
+                return error(403, "Only CRM role can create drafts")
 
             # Get rate card with versions
             rate_card = db.query(RateCard).filter(RateCard.id == rate_card_id).first()
             if not rate_card:
-                return {
-                    "statusCode": 404,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Rate card not found"})
-                }
+                return error(404, "Rate card not found")
 
             latest_version = rate_card.latest_version
             if not latest_version:
-                return {
-                    "statusCode": 400,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Rate card has no versions"})
-                }
+                return error(400, "Rate card has no versions")
 
             # Only allow creating new draft from approved version
             if latest_version.status != VersionStatus.APPROVED:
-                return {
-                    "statusCode": 400,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({
-                        "error": f"Cannot create new draft: latest version status is '{latest_version.status.value}'",
-                        "hint": "Use PUT /rate-cards/{id}/draft to edit existing drafts"
-                    })
-                }
+                return response(400, {
+                    "error": f"Cannot create new draft: latest version status is '{latest_version.status.value}'",
+                    "hint": "Use PUT /rate-cards/{id}/draft to edit existing drafts"
+                })
 
             # Create new draft version based on approved version
             new_version = RateCardVersion(
@@ -133,24 +102,12 @@ def handler(event, context):
             db.commit()
             db.refresh(rate_card)
 
-            return {
-                "statusCode": 201,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({
-                    "message": f"Created draft version {new_version.version} from approved version {latest_version.version}",
-                    "rate_card": rate_card.to_dict(include_versions=True)
-                })
-            }
+            return created({
+                "message": f"Created draft version {new_version.version} from approved version {latest_version.version}",
+                "rate_card": rate_card.to_dict(include_versions=True)
+            })
 
     except json.JSONDecodeError:
-        return {
-            "statusCode": 400,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": "Invalid JSON body"})
-        }
+        return error(400, "Invalid JSON body")
     except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)})
-        }
+        return error(500, str(e))

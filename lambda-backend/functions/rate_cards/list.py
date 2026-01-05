@@ -3,6 +3,7 @@ from sqlalchemy.orm import joinedload
 from common.database import DatabaseSession
 from common.models.rate_card import RateCard, RateCardVersion, VersionStatus
 from common.models.user import User
+from common.response import success, error, response
 
 
 def handler(event, context):
@@ -12,29 +13,17 @@ def handler(event, context):
         user_id = headers.get("X-User-Id") or headers.get("x-user-id")
 
         if not user_id:
-            return {
-                "statusCode": 401,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "Missing X-User-Id header"})
-            }
+            return error(401, "Missing X-User-Id header")
 
         query_params = event.get("queryStringParameters") or {}
 
         with DatabaseSession() as db:
             user = db.query(User).filter(User.id == user_id).first()
             if not user:
-                return {
-                    "statusCode": 401,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "User not found"})
-                }
+                return error(401, "User not found")
 
             if not user.can_view():
-                return {
-                    "statusCode": 403,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "You do not have permission to view rate cards"})
-                }
+                return error(403, "You do not have permission to view rate cards")
 
             query = db.query(RateCard).options(joinedload(RateCard.versions))
 
@@ -52,13 +41,7 @@ def handler(event, context):
                     )
                     query = query.filter(RateCard.id.in_(subquery))
                 except ValueError:
-                    return {
-                        "statusCode": 400,
-                        "headers": {"Content-Type": "application/json"},
-                        "body": json.dumps({
-                            "error": f"Invalid status. Must be one of: {[e.value for e in VersionStatus]}"
-                        })
-                    }
+                    return error(400, f"Invalid status. Must be one of: {[e.value for e in VersionStatus]}")
 
             # Pagination
             limit = int(query_params.get("limit", 50))
@@ -67,20 +50,12 @@ def handler(event, context):
             total = query.count()
             rate_cards = query.order_by(RateCard.created_at.desc()).offset(offset).limit(limit).all()
 
-            return {
-                "statusCode": 200,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({
-                    "items": [rc.to_dict(include_versions=True) for rc in rate_cards],
-                    "total": total,
-                    "limit": limit,
-                    "offset": offset
-                })
-            }
+            return success({
+                "items": [rc.to_dict(include_versions=True) for rc in rate_cards],
+                "total": total,
+                "limit": limit,
+                "offset": offset
+            })
 
     except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)})
-        }
+        return error(500, str(e))

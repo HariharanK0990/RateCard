@@ -5,6 +5,7 @@ from common.database import DatabaseSession
 from common.models.rate_card import RateCardVersion, VersionStatus, PricingModel, CodeType
 from common.models.user import User
 from common.schemas.pricing import PerAssetPricing, PerSeatPricing
+from common.response import success, error, response
 
 
 class UpdateDraftRequest(BaseModel):
@@ -41,21 +42,13 @@ def handler(event, context):
         user_id = headers.get("X-User-Id") or headers.get("x-user-id")
 
         if not user_id:
-            return {
-                "statusCode": 401,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "Missing X-User-Id header"})
-            }
+            return error(401, "Missing X-User-Id header")
 
         path_params = event.get("pathParameters") or {}
         version_id = path_params.get("version_id")
 
         if not version_id:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "Missing version_id"})
-            }
+            return error(400, "Missing version_id")
 
         body = json.loads(event.get("body") or "{}")
 
@@ -63,60 +56,36 @@ def handler(event, context):
         try:
             request = UpdateDraftRequest.model_validate(body)
         except ValidationError as e:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": e.errors()})
-            }
+            return response(400, {"error": e.errors()})
 
         with DatabaseSession() as db:
             # Verify user exists and can edit
             user = db.query(User).filter(User.id == user_id).first()
             if not user:
-                return {
-                    "statusCode": 401,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "User not found"})
-                }
+                return error(401, "User not found")
 
             if not user.can_edit():
-                return {
-                    "statusCode": 403,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Only CRM role can edit rate cards"})
-                }
+                return error(403, "Only CRM role can edit rate cards")
 
             # Get version directly
             version = db.query(RateCardVersion).filter(RateCardVersion.id == version_id).first()
             if not version:
-                return {
-                    "statusCode": 404,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Version not found"})
-                }
+                return error(404, "Version not found")
 
             # Only DRAFT or REJECTED versions can be edited via this endpoint
             if version.status not in (VersionStatus.DRAFT, VersionStatus.REJECTED):
-                return {
-                    "statusCode": 409,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({
-                        "error": f"Cannot update: version status is '{version.status.value}'",
-                        "current_status": version.status.value
-                    })
-                }
+                return response(409, {
+                    "error": f"Cannot update: version status is '{version.status.value}'",
+                    "current_status": version.status.value
+                })
 
             # Optimistic concurrency check
             if version.draft_version != request.draft_version:
-                return {
-                    "statusCode": 409,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({
-                        "error": "Draft has been modified by another user",
-                        "current_draft_version": version.draft_version,
-                        "current_status": version.status.value
-                    })
-                }
+                return response(409, {
+                    "error": "Draft has been modified by another user",
+                    "current_draft_version": version.draft_version,
+                    "current_status": version.status.value
+                })
 
             # Edit existing version in place
             if request.code_type:
@@ -129,17 +98,9 @@ def handler(event, context):
                 # Validate pricing_config matches current or new pricing_model
                 current_model = request.pricing_model or version.pricing_model.value
                 if current_model == "per_asset" and not isinstance(request.pricing_config, PerAssetPricing):
-                    return {
-                        "statusCode": 400,
-                        "headers": {"Content-Type": "application/json"},
-                        "body": json.dumps({"error": "pricing_config must match pricing_model"})
-                    }
+                    return error(400, "pricing_config must match pricing_model")
                 if current_model == "per_seat" and not isinstance(request.pricing_config, PerSeatPricing):
-                    return {
-                        "statusCode": 400,
-                        "headers": {"Content-Type": "application/json"},
-                        "body": json.dumps({"error": "pricing_config must match pricing_model"})
-                    }
+                    return error(400, "pricing_config must match pricing_model")
                 version.pricing_config = request.pricing_config.model_dump(mode="json")
             if request.currency:
                 version.currency = request.currency
@@ -157,21 +118,9 @@ def handler(event, context):
             db.commit()
             db.refresh(version)
 
-            return {
-                "statusCode": 200,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"version": version.to_dict()})
-            }
+            return success({"version": version.to_dict()})
 
     except json.JSONDecodeError:
-        return {
-            "statusCode": 400,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": "Invalid JSON body"})
-        }
+        return error(400, "Invalid JSON body")
     except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)})
-        }
+        return error(500, str(e))

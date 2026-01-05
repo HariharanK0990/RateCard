@@ -4,6 +4,7 @@ version = 0.1
 
 [default.global.parameters]
 stack_name = "lambda-backend"
+region = "ap-south-1"
 
 [default.build.parameters]
 cached = true
@@ -16,7 +17,12 @@ lint = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
 resolve_s3 = true
-# parameter_overrides = "DatabaseUrl=postgresql://user:pass@host/db"
+region = "ap-south-1"
+#Uncomment and set your RDS connection string:
+parameter_overrides = "DatabaseUrl='postgresql://postgres:WkyX453ikHZD7CzXCMaJ@ratecard.cfo4iwks8mxs.ap-south-2.rds.amazonaws.com:5432/postgres'"
+s3_prefix = "lambda-backend"
+disable_rollback = true
+image_repositories = []
 
 [default.package.parameters]
 resolve_s3 = true

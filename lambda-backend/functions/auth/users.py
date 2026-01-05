@@ -1,6 +1,7 @@
 import json
 from common.database import DatabaseSession
 from common.models.user import User, UserRole
+from common.response import success, error
 
 
 def handler(event, context):
@@ -31,17 +32,7 @@ def handler(event, context):
 
             users = query.order_by(User.name).all()
 
-            return {
-                "statusCode": 200,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({
-                    "users": [user.to_dict() for user in users]
-                })
-            }
+            return success({"users": [user.to_dict() for user in users]})
 
     except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)})
-        }
+        return error(500, str(e))

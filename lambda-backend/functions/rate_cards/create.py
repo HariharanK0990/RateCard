@@ -6,6 +6,7 @@ from common.database import DatabaseSession
 from common.models.rate_card import RateCard, RateCardVersion, CodeType, PricingModel, VersionStatus
 from common.models.user import User
 from common.schemas.pricing import PerAssetPricing, PerSeatPricing
+from common.response import success, created, error, response
 
 
 class CreateRateCardRequest(BaseModel):
@@ -36,11 +37,7 @@ def handler(event, context):
         user_id = headers.get("X-User-Id") or headers.get("x-user-id")
 
         if not user_id:
-            return {
-                "statusCode": 401,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": "Missing X-User-Id header"})
-            }
+            return error(401, "Missing X-User-Id header")
 
         body = json.loads(event.get("body") or "{}")
 
@@ -48,11 +45,7 @@ def handler(event, context):
         try:
             request = CreateRateCardRequest.model_validate(body)
         except ValidationError as e:
-            return {
-                "statusCode": 400,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps({"error": e.errors(include_url=False, include_context=False)})
-            }
+            return response(400, {"error": e.errors(include_url=False, include_context=False)})
 
         with DatabaseSession() as db:
             # === All validation first ===
@@ -60,27 +53,15 @@ def handler(event, context):
             # Verify user exists and can edit
             user = db.query(User).filter(User.id == user_id).first()
             if not user:
-                return {
-                    "statusCode": 401,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "User not found"})
-                }
+                return error(401, "User not found")
 
             if not user.can_edit():
-                return {
-                    "statusCode": 403,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "Only CRM role can create rate cards"})
-                }
+                return error(403, "Only CRM role can create rate cards")
 
             # Check for unique name
             existing = db.query(RateCard).filter(RateCard.name == request.name).first()
             if existing:
-                return {
-                    "statusCode": 400,
-                    "headers": {"Content-Type": "application/json"},
-                    "body": json.dumps({"error": "A rate card with this name already exists"})
-                }
+                return error(400, "A rate card with this name already exists")
 
             # Validate approver if submitting for approval
             status = VersionStatus.DRAFT
@@ -90,17 +71,9 @@ def handler(event, context):
             if request.submitted_to is not None:
                 approver = db.query(User).filter(User.id == request.submitted_to).first()
                 if not approver:
-                    return {
-                        "statusCode": 400,
-                        "headers": {"Content-Type": "application/json"},
-                        "body": json.dumps({"error": "Submitted to user not found"})
-                    }
+                    return error(400, "Submitted to user not found")
                 if not approver.can_approve():
-                    return {
-                        "statusCode": 400,
-                        "headers": {"Content-Type": "application/json"},
-                        "body": json.dumps({"error": "Submitted to user cannot approve"})
-                    }
+                    return error(400, "Submitted to user cannot approve")
                 status = VersionStatus.PENDING_APPROVAL
                 submitted_to_id = approver.id
                 submitted_at = datetime.now(timezone.utc)
@@ -127,21 +100,9 @@ def handler(event, context):
             db.commit()
             db.refresh(rate_card)
 
-            return {
-                "statusCode": 201,
-                "headers": {"Content-Type": "application/json"},
-                "body": json.dumps(rate_card.to_dict(include_versions=True))
-            }
+            return created(rate_card.to_dict(include_versions=True))
 
     except json.JSONDecodeError:
-        return {
-            "statusCode": 400,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": "Invalid JSON body"})
-        }
+        return error(400, "Invalid JSON body")
     except Exception as e:
-        return {
-            "statusCode": 500,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": str(e)})
-        }
+        return error(500, str(e))
