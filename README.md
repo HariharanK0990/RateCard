@@ -14,6 +14,23 @@ A CRM system for managing price catalogs (Rate Cards) with approval workflows, v
   - PM/TL: No access
 - **Audit Trails**: Track who created, modified, submitted, and approved each version
 
+## Screenshots
+
+### Rate Card List
+![Rate Card List](screenshots/list.png)
+
+### Create Rate Card
+![Create Rate Card](screenshots/create.png)
+
+### Rate Card Details
+![Rate Card Details](screenshots/details.png)
+
+### Version History
+![Version History](screenshots/history.png)
+
+### Approval Workflow
+![Approval Workflow](screenshots/approval.png)
+
 ## Tech Stack
 
 ### Backend
